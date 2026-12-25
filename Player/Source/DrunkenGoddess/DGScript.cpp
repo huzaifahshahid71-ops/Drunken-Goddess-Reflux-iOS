@@ -457,7 +457,7 @@ static FString FilmPath(const FString& M)
 {
 	static const TMap<FString, FString> C = { {TEXT("DA_ComicMovie_EV010_090"),TEXT("Event/T_EVENT_010_090")},{TEXT("DA_ComicMovie_EV030_030"),TEXT("Event/T_EVENT_030_030")},{TEXT("DA_ComicMovie_Painful"),TEXT("Event/T_PRERENDER_PAINFUL")},{TEXT("DA_ComicMovie_Corrido"),TEXT("Event/T_PRERENDER_CORRIDO")},{TEXT("DA_ComicMovie_Title"),TEXT("Event/T_PRERENDER_TITLE")},{TEXT("DA_ComicMovie_PlayerBloodVomit"),TEXT("Player/T_PLAYER_BLOODVOMIT_A")},{TEXT("DA_ComicMovie_PukeyCorrido"),TEXT("Event/T_PRERENDER_PUKEY_CORRIDO")},{TEXT("DA_ComicMovie_SpecialArt000"),TEXT("Event/T_SPECIALART_000")},{TEXT("DA_ComicMovie_SpecialArt010"),TEXT("Event/T_SPECIALART_010")},{TEXT("DA_ComicMovie_SpecialArt020"),TEXT("Event/T_SPECIALART_020")},{TEXT("DA_ComicMovie_SpecialArt030"),TEXT("Event/T_SPECIALART_030")} };
 	if (const FString* S = C.Find(M)) return *S;
-	for (const TCHAR* D : { TEXT("Event/"), TEXT("Player/"), TEXT("Fam/"), TEXT("Logo/") }) if (FPaths::FileExists(FDGAssets::MoviesDir() / D + M + TEXT(".mp4"))) return D + M;
+	for (const TCHAR* D : { TEXT("Event/"), TEXT("Player/"), TEXT("Fam/"), TEXT("Logo/") }) if (FPaths::FileExists(FDGAssets::MovieFile(D + M + TEXT(".mp4")))) return D + M;
 	return M;
 }
 FDGCo UDGDirector::PlayFilm(FString M, bool bWait, bool bKeep, bool bChroma, float Max)

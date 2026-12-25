@@ -76,9 +76,9 @@ void ADGFemme::NewTexture(int32 I)
 void ADGFemme::Open(const FString& Rel0, bool bLoop)
 {
 	// looping movies also exist several times over in one file: the Mac's player stutters whenever it jumps back
-	FString Rel = Rel0; if (bLoop && FPaths::FileExists(FDGAssets::MoviesDir() / TEXT("Fam") / Rel + TEXT("_LOOP.mp4"))) Rel += TEXT("_LOOP");
+	FString Rel = Rel0; if (bLoop && FPaths::FileExists(FDGAssets::MovieFile(TEXT("Fam") / Rel + TEXT("_LOOP.mp4")))) Rel += TEXT("_LOOP");
 	const int32 Back = 1 - Front;
-	const FString File = FPaths::ConvertRelativePathToFull(FDGAssets::MoviesDir() / TEXT("Fam") / Rel + TEXT(".mp4"));
+	const FString File = FPaths::ConvertRelativePathToFull(FDGAssets::MovieFile(TEXT("Fam") / Rel + TEXT(".mp4")));
 	Players[Back]->Close(); NewTexture(Back); Ready = 0; LetGo = 0; StartIn = 0; bBackEnded = false; Asked = FPlatformTime::Seconds();
 	Wait = bLoop ? 0 : CVarFilm.GetValueOnGameThread(); if (Wait == 1 && NoStill >= 2) Wait = 0; Players[Back]->PlayOnOpen = Wait != 1;
 	if (!Players[Back]->OpenFile(File)) { UE_LOG(LogTemp, Error, TEXT("DG: cannot open movie %s"), *File); return; }

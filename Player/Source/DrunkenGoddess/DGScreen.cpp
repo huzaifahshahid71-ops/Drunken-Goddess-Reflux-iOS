@@ -442,7 +442,7 @@ FDGMovie* UDGScreen::Movie(const TCHAR* N, const FString& File, bool bLoop, bool
 	}
 	M->bEnded = false; M->Age = 0; M->OnEnd = MoveTemp(OnEnd);
 	M->Player->SetLooping(bLoop);
-	const FString F = FPaths::ConvertRelativePathToFull(FDGAssets::MoviesDir() / File + TEXT(".mp4"));
+	const FString F = FPaths::ConvertRelativePathToFull(FDGAssets::MovieFile(File + TEXT(".mp4")));
 	if (!M->Player->OpenFile(F)) UE_LOG(LogTemp, Error, TEXT("DG: cannot open movie %s"), *F);
 	if (UDGUI* U = UI()) U->MovieSound(M->Player, File.StartsWith(TEXT("Logo/"))); // all the other films have a silent track: their sounds are played by the scripts
 	return M;

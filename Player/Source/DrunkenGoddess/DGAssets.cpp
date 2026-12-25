@@ -67,11 +67,47 @@ static struct FDGPackHooks
 } GDGPackHooks;
 /** This project's own files (Content/Ours, laid out like a pack) come before the pack's: a player's pack can't contain them. */
 static FString Ours(const FString& Rel) { const FString O = FPaths::ProjectContentDir() / TEXT("Ours") / Rel; return FPaths::FileExists(O) ? O : FString(); }
+/** Mods sit beside the pack (Documents/Mods on iOS, so the Files app and Finder reach them): each folder mirrors the pack
+    and holds only the files it changes. Test switch: -DGMods=<folder>. */
+static TArray<FString> GMods; static bool bModsFound = false;
+FString FDGAssets::ModsHome()
+{
+	FString X; if (FParse::Value(FCommandLine::Get(), TEXT("DGMods="), X)) return FPaths::ConvertRelativePathToFull(X);
+	return FPaths::GetPath(PackHome()) / TEXT("Mods");
+}
+TArray<FString> FDGAssets::Mods()
+{
+	if (bModsFound) return GMods;
+	bModsFound = true; GMods.Reset();
+	const FString Home = ModsHome();
+	TArray<FString> Names; IFileManager::Get().FindFiles(Names, *(Home / TEXT("*")), false, true);
+	Names.RemoveAll([](const FString& N) { return N.StartsWith(TEXT("_")) || N.StartsWith(TEXT(".")); });
+	Names.Sort();
+	// order.txt: one mod folder name per line, first line = highest priority; mods it does not name follow in folder-name order.
+	FString Order; if (FFileHelper::LoadFileToString(Order, *(Home / TEXT("order.txt"))))
+	{
+		TArray<FString> Lines; Order.ParseIntoArrayLines(Lines);
+		TArray<FString> First;
+		for (FString& L : Lines) { L.TrimStartAndEndInline(); if (!L.IsEmpty() && !L.StartsWith(TEXT("#")) && Names.Contains(L) && !First.Contains(L)) First.Add(L); }
+		for (const FString& N : First) Names.Remove(N);
+		GMods = First;
+	}
+	GMods.Append(Names);
+	if (GMods.Num()) UE_LOG(LogTemp, Display, TEXT("DG: mods on, in priority order: %s"), *FString::Join(GMods, TEXT(", ")));
+	return GMods;
+}
+FString FDGAssets::ModFile(const FString& Rel)
+{
+	if (!On() || !FPaths::IsRelative(Rel)) return FString();
+	for (const FString& M : Mods()) { const FString F = ModsHome() / M / Rel; if (FPaths::FileExists(F)) return F; }
+	return FString();
+}
+FString FDGAssets::MovieFile(const FString& Rel) { const FString M = ModFile(TEXT("Movies") / Rel); return M.IsEmpty() ? MoviesDir() / Rel : M; }
 static FString GDGPack; static bool bDGPackFound = false;
 const FString& FDGAssets::Pack() { if (!bDGPackFound) Refresh(); return GDGPack; }
 void FDGAssets::Refresh()
 {
-	bDGPackFound = true; FString X;
+	bDGPackFound = true; bModsFound = false; FString X;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DGPack="), X)) GDGPack = FPaths::ConvertRelativePathToFull(X);
 	else GDGPack = Public() && Check(PackHome()) == EPack::Ok ? PackHome() : FString();
 	if (Public()) UE_LOG(LogTemp, Display, TEXT("DG: public app, pack %s"), GDGPack.IsEmpty() ? TEXT("not found") : *GDGPack);
@@ -111,9 +147,9 @@ FDGAssets::EPack FDGAssets::Check(const FString& Dir)
 	if (IFileManager::Get().FileSize(*(Dir / TEXT("Data/Scripts.json"))) < 100) return EPack::Older; // importers up to 0.2.3 found no scene scripts in game version 1.0.2 and wrote "{}"
 	return M->GetStringField(TEXT("gpu")) == (DG_PHONE ? TEXT("astc") : TEXT("bc")) ? EPack::Ok : EPack::OtherDevice;
 }
-static FString Full(const FString& F) { if (!FPaths::IsRelative(F) || !FDGAssets::On()) return F; const FString O = Ours(F); return O.IsEmpty() ? FDGAssets::Pack() / F : O; }
+static FString Full(const FString& F) { if (!FPaths::IsRelative(F) || !FDGAssets::On()) return F; const FString O = Ours(F); if (!O.IsEmpty()) return O; const FString M = FDGAssets::ModFile(F); return M.IsEmpty() ? FDGAssets::Pack() / F : M; }
 template<class T> static TMap<FString, TStrongObjectPtr<T>>& Cache() { static TMap<FString, TStrongObjectPtr<T>> C; return C; }
-FString FDGAssets::DataFile(const FString& Rel) { if (On()) { const FString O = Ours(TEXT("Data") / Rel); if (!O.IsEmpty()) return O; } return DataDir() / Rel; }
+FString FDGAssets::DataFile(const FString& Rel) { if (On()) { const FString O = Ours(TEXT("Data") / Rel); if (!O.IsEmpty()) return O; const FString M = ModFile(TEXT("Data") / Rel); if (!M.IsEmpty()) return M; } return DataDir() / Rel; }
 FString FDGAssets::DataDir() { return On() ? Pack() / TEXT("Data") : FPaths::ProjectContentDir() / TEXT("Data"); }
 FString FDGAssets::MoviesDir() { return On() ? Pack() / TEXT("Movies") : FPaths::ProjectContentDir() / DG_MOVIES; } // a pack's films are made for its own device
 
@@ -139,7 +175,7 @@ UObject* FDGAssets::Resolve(const FString& In)
 	if (TSharedPtr<FJsonObject> E = Entry(TEXT("tex"), P)) return Texture(File(P, TEXT(".dgt")), E);
 	if (TSharedPtr<FJsonObject> E = Entry(TEXT("snd"), P))
 	{
-		const FString Bk = File(P, TEXT(".binka")); USoundWave* W = Sound(FPaths::FileExists(Full(Bk)) ? Bk : File(P, TEXT(".wav")), E->GetBoolField(TEXT("loop"))); if (W) { W->Volume = E->GetNumberField(TEXT("vol")); W->Pitch = E->GetNumberField(TEXT("pitch")); } return W;
+		const FString Bk = File(P, TEXT(".binka")), Wv = File(P, TEXT(".wav")); USoundWave* W = Sound(!ModFile(Wv).IsEmpty() ? Wv : FPaths::FileExists(Full(Bk)) ? Bk : Wv, E->GetBoolField(TEXT("loop"))); if (W) /* a mod may give a .wav where the pack has .binka */ { W->Volume = E->GetNumberField(TEXT("vol")); W->Pitch = E->GetNumberField(TEXT("pitch")); } return W;
 	}
 	if (TSharedPtr<FJsonObject> E = Entry(TEXT("mesh"), P))
 	{

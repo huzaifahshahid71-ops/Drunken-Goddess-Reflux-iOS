@@ -43,6 +43,16 @@ struct FDGAssets
 	/** A file of the Data folder: this project's own copy (Content/Ours/Data) if it has one, else the pack's. */
 	static FString DataFile(const FString& Rel);
 	static FString MoviesDir();
+	/** Mods: folders in ModsHome(), each laid out like a pack (Game/..., Data/..., Movies/...) with only the files it changes.
+	    A mod file wins over the pack's. Priority: the order in Mods/order.txt (first line wins), then folder name (01_X before 02_Y);
+	    a folder whose name starts with _ or . is off. Scanned once, so changing mods needs a restart. */
+	static FString ModsHome();
+	/** The mods that are on, by folder name, in priority order. */
+	static TArray<FString> Mods();
+	/** The highest-priority mod's copy of a pack-relative file, or empty when no mod has it. */
+	static FString ModFile(const FString& Rel);
+	/** A film by its Movies-relative path (with .mp4): a mod's copy when one has it, else the pack's. */
+	static FString MovieFile(const FString& Rel);
 	/** Puts the pack's models and textures into the placed models of a level (they are kept as places only in the public app). */
 	static void ApplyLevel(UWorld* World);
 	/** Logs what a public build would be missing (originals still taken from the app); -DGPackCheck runs it every few seconds. */

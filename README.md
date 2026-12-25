@@ -39,6 +39,9 @@ Pictures in a phone pack are ASTC (4x4 for normal maps, 6x6 for the rest; 8x8 wi
 so it is the right format for all devices Unreal 5.8 runs on. On devices with less than about 4.7 GB the app also turns on its
 low-memory mode by itself (as on Android).
 
+## Mods
+Drop mod folders into `Documents/Mods/` (beside `Pack`): each mirrors the pack layout with only the files it changes, and wins over the pack at the same path. Restart the app after changing mods. Priority, turning a mod off, and how to make one from a PC mod are in [MODS.md](MODS.md).
+
 ## Building the app
 Needs Unreal 5.8 from the Epic Games Launcher **with its iOS option** (Options -> Target platforms -> iOS), and Xcode.
 ```

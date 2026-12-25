@@ -72,7 +72,7 @@ void FDGData::SetLanguage(const FString& Code)
 // ---------------------------------------------------------------- fonts
 static FFontData Face(const TCHAR* File)
 {
-	return FFontData(FPaths::ConvertRelativePathToFull(FDGAssets::DataDir() / TEXT("Fonts") / File) + TEXT(".ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+	return FFontData(FPaths::ConvertRelativePathToFull(FDGAssets::DataFile(FString(TEXT("Fonts/")) + File + TEXT(".ttf"))), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
 }
 static void Sub(FStandaloneCompositeFont& F, const TCHAR* File, const TCHAR* Cultures, std::initializer_list<TPair<int32, int32>> Ranges)
 {
